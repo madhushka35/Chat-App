@@ -71,6 +71,7 @@
 import { Router } from "express";
 import db from "../db";
 import { RowDataPacket } from "mysql2";
+import multer from "multer";
 
 const router = Router();
 
@@ -129,6 +130,37 @@ router.post("/signup",(req,res)=>{
     
 
 })
+
+const storage = multer.diskStorage({
+    destination:(req,file,cb)=>{
+        cb(null,"public/uploads");
+    },
+    filename:(req,file,cb)=>{
+        const uniqueName = Date.now()+"-"+file.originalname;
+        cb(null,"uniqueName");
+    },
+});
+
+const upload = multer({storage:storage});
+
+const pool = db.promise();
+
+router.post("/update", upload.single("image"),async (req,res)=>{
+
+    const imagepath = "/upload/"+req.file?.filename;
+
+
+    const {fname,lname,mobile,password} = req.body;
+try{
+   await pool.query("UPDATE user SET fname = ?, lname = ?, mobile = ?, password = ?, image = ? WHERE mobile = ?",
+        [fname,lname,mobile,password,imagepath,mobile]);
+
+    res.status(200).send({msg:"success",data:imagepath});
+
+}catch(err){
+    res.status(500).send(err);
+}
+});
 
 
 export default router;
